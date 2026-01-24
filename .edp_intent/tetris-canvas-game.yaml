@@ -1,0 +1,144 @@
+version: "1.0.0"
+generatedBy: "edp-6-mcp"
+timestamp: "2026-01-24T10:00:00Z"
+originalIntent: "i want to make a tetris game - web canvas"
+
+scope:
+  allowedPaths:
+    - "index.html"
+  forbiddenPaths:
+    - "mcp.json"
+    - ".git/*"
+  newFiles:
+    - "index.html"
+
+apiContracts:
+  - name: "Game"
+    type: "class"
+    description: "Main game controller"
+    methods:
+      - name: "init"
+        params: []
+        returns: "void"
+      - name: "start"
+        params: []
+        returns: "void"
+      - name: "gameLoop"
+        params: []
+        returns: "void"
+      - name: "reset"
+        params: []
+        returns: "void"
+
+  - name: "Board"
+    type: "class"
+    description: "10x20 game grid management"
+    methods:
+      - name: "clear"
+        params: []
+        returns: "void"
+      - name: "isValidMove"
+        params:
+          - name: "piece"
+            type: "Piece"
+          - name: "x"
+            type: "number"
+          - name: "y"
+            type: "number"
+        returns: "boolean"
+      - name: "placePiece"
+        params:
+          - name: "piece"
+            type: "Piece"
+        returns: "void"
+      - name: "clearLines"
+        params: []
+        returns: "number"
+      - name: "draw"
+        params:
+          - name: "ctx"
+            type: "CanvasRenderingContext2D"
+        returns: "void"
+
+  - name: "Piece"
+    type: "class"
+    description: "Tetromino piece with rotation"
+    methods:
+      - name: "rotate"
+        params: []
+        returns: "void"
+      - name: "draw"
+        params:
+          - name: "ctx"
+            type: "CanvasRenderingContext2D"
+        returns: "void"
+
+  - name: "createPiece"
+    type: "function"
+    description: "Factory function for random tetromino"
+    params: []
+    returns: "Piece"
+
+acceptanceCriteria:
+  - id: "AC-001"
+    description: "Game renders on canvas"
+    given: "Page is loaded"
+    when: "Canvas element exists"
+    then: "10x20 grid is visible"
+
+  - id: "AC-002"
+    description: "Pieces fall automatically"
+    given: "Game is started"
+    when: "Time passes"
+    then: "Active piece moves down"
+
+  - id: "AC-003"
+    description: "Keyboard controls work"
+    given: "Piece is active"
+    when: "Arrow keys pressed"
+    then: "Piece moves/rotates accordingly"
+
+  - id: "AC-004"
+    description: "Collision detection works"
+    given: "Piece moves"
+    when: "Piece hits wall/floor/other pieces"
+    then: "Movement is blocked"
+
+  - id: "AC-005"
+    description: "Lines clear when complete"
+    given: "A row is filled"
+    when: "Piece is placed"
+    then: "Row clears and score increases"
+
+  - id: "AC-006"
+    description: "Game over detection"
+    given: "Pieces stack to top"
+    when: "New piece cannot spawn"
+    then: "Game over is displayed"
+
+  - id: "AC-007"
+    description: "Score and level display"
+    given: "Game is running"
+    when: "Lines are cleared"
+    then: "Score updates, level increases every 10 lines"
+
+  - id: "AC-008"
+    description: "Next piece preview"
+    given: "Game is running"
+    when: "Player looks at UI"
+    then: "Next piece is shown"
+
+nonGoals:
+  - "Hold piece functionality"
+  - "Ghost piece preview"
+  - "Sound effects"
+  - "Mobile/touch controls"
+  - "Multiplayer"
+  - "High score persistence"
+  - "Pause functionality"
+
+complexityBudget:
+  maxNewFunctions: 15
+  maxNewFiles: 1
+  maxLinesOfCode: 400
+  maxDependencies: 0

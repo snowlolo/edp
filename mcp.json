@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "ct-devmcp": {
-      "type": "http",
+      "type": "http",/m
       "url": "https://devmcp.ct839.com/mcp"
     },
     "context7": {
