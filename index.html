@@ -26,30 +26,38 @@
         .sidebar {
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 15px;
         }
         .panel {
             background: #0f0f1a;
             border: 2px solid #4a4a6a;
-            padding: 15px;
-            min-width: 120px;
+            padding: 10px;
+            min-width: 100px;
         }
         .panel h3 {
             color: #888;
-            font-size: 12px;
-            margin-bottom: 8px;
+            font-size: 11px;
+            margin-bottom: 5px;
         }
         .panel .value {
-            font-size: 24px;
+            font-size: 20px;
             color: #fff;
         }
-        #nextCanvas {
+        .preview-canvas {
+            border: none;
+            display: block;
+            margin: 2px 0;
+        }
+        .hold-canvas {
             border: none;
         }
+        .hold-disabled {
+            opacity: 0.4;
+        }
         .controls {
-            font-size: 11px;
+            font-size: 10px;
             color: #666;
-            line-height: 1.8;
+            line-height: 1.6;
         }
     </style>
 </head>
@@ -58,8 +66,14 @@
         <canvas id="gameCanvas" width="300" height="600"></canvas>
         <div class="sidebar">
             <div class="panel">
+                <h3>HOLD [C]</h3>
+                <canvas id="holdCanvas" class="hold-canvas" width="80" height="80"></canvas>
+            </div>
+            <div class="panel">
                 <h3>NEXT</h3>
-                <canvas id="nextCanvas" width="90" height="90"></canvas>
+                <canvas id="preview1" class="preview-canvas" width="60" height="60"></canvas>
+                <canvas id="preview2" class="preview-canvas" width="60" height="60"></canvas>
+                <canvas id="preview3" class="preview-canvas" width="60" height="60"></canvas>
             </div>
             <div class="panel">
                 <h3>SCORE</h3>
@@ -78,6 +92,7 @@
                 <div>↑ Rotate</div>
                 <div>↓ Soft Drop</div>
                 <div>SPACE Hard Drop</div>
+                <div>C Hold</div>
                 <div>R Restart</div>
             </div>
         </div>
@@ -103,13 +118,21 @@
         // Canvas setup
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
-        const nextCanvas = document.getElementById('nextCanvas');
-        const nextCtx = nextCanvas.getContext('2d');
+        const holdCanvas = document.getElementById('holdCanvas');
+        const holdCtx = holdCanvas.getContext('2d');
+        const previewCanvases = [
+            document.getElementById('preview1'),
+            document.getElementById('preview2'),
+            document.getElementById('preview3')
+        ];
+        const previewCtxs = previewCanvases.map(c => c.getContext('2d'));
 
         // Game state
         let board = [];
         let currentPiece = null;
-        let nextPiece = null;
+        let heldPiece = null;
+        let canHold = true;
+        let previewQueue = [];
         let score = 0;
         let level = 1;
         let lines = 0;
@@ -138,6 +161,13 @@
                 x: Math.floor(COLS / 2) - Math.ceil(t.shape[0].length / 2),
                 y: 0
             };
+        }
+
+        // Refill preview queue to 3 pieces
+        function refillQueue() {
+            while (previewQueue.length < 3) {
+                previewQueue.push(createPiece());
+            }
         }
 
         // Check if move is valid
@@ -177,6 +207,32 @@
             }
         }
 
+        // Hold piece
+        function holdPiece() {
+            if (!canHold || !currentPiece) return;
+
+            canHold = false;
+            holdCanvas.classList.add('hold-disabled');
+
+            if (heldPiece === null) {
+                heldPiece = { shape: currentPiece.shape, color: currentPiece.color };
+                currentPiece = previewQueue.shift();
+                currentPiece.x = Math.floor(COLS / 2) - Math.ceil(currentPiece.shape[0].length / 2);
+                currentPiece.y = 0;
+                refillQueue();
+            } else {
+                const temp = { shape: currentPiece.shape, color: currentPiece.color };
+                currentPiece.shape = heldPiece.shape;
+                currentPiece.color = heldPiece.color;
+                currentPiece.x = Math.floor(COLS / 2) - Math.ceil(currentPiece.shape[0].length / 2);
+                currentPiece.y = 0;
+                heldPiece = temp;
+            }
+
+            drawHoldPiece();
+            drawPreviews();
+        }
+
         // Place piece on board
         function placePiece() {
             for (let r = 0; r < currentPiece.shape.length; r++) {
@@ -214,12 +270,17 @@
 
         // Spawn new piece
         function spawnPiece() {
-            currentPiece = nextPiece || createPiece();
-            nextPiece = createPiece();
+            refillQueue();
+            currentPiece = previewQueue.shift();
+            currentPiece.x = Math.floor(COLS / 2) - Math.ceil(currentPiece.shape[0].length / 2);
+            currentPiece.y = 0;
+            refillQueue();
+            canHold = true;
+            holdCanvas.classList.remove('hold-disabled');
             if (!isValidMove(currentPiece, 0, 0)) {
                 gameOver = true;
             }
-            drawNextPiece();
+            drawPreviews();
         }
 
         // Drawing functions
@@ -265,16 +326,40 @@
             }
         }
 
-        function drawNextPiece() {
-            nextCtx.fillStyle = '#0f0f1a';
-            nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
-            if (!nextPiece) return;
-            const offsetX = (3 - nextPiece.shape[0].length) / 2;
-            const offsetY = (3 - nextPiece.shape.length) / 2;
-            for (let r = 0; r < nextPiece.shape.length; r++) {
-                for (let c = 0; c < nextPiece.shape[r].length; c++) {
-                    if (nextPiece.shape[r][c]) {
-                        drawBlock(nextCtx, c + offsetX, r + offsetY, nextPiece.color, 30);
+        function drawHoldPiece() {
+            holdCtx.fillStyle = '#0f0f1a';
+            holdCtx.fillRect(0, 0, holdCanvas.width, holdCanvas.height);
+            if (!heldPiece) return;
+            const size = 20;
+            const offsetX = (4 - heldPiece.shape[0].length) / 2;
+            const offsetY = (4 - heldPiece.shape.length) / 2;
+            for (let r = 0; r < heldPiece.shape.length; r++) {
+                for (let c = 0; c < heldPiece.shape[r].length; c++) {
+                    if (heldPiece.shape[r][c]) {
+                        drawBlock(holdCtx, c + offsetX, r + offsetY, heldPiece.color, size);
+                    }
+                }
+            }
+        }
+
+        function drawPreviews() {
+            for (let i = 0; i < 3; i++) {
+                const ctx = previewCtxs[i];
+                const canvas = previewCanvases[i];
+                ctx.fillStyle = '#0f0f1a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                if (previewQueue[i]) {
+                    const piece = previewQueue[i];
+                    const size = 15;
+                    const offsetX = (4 - piece.shape[0].length) / 2;
+                    const offsetY = (4 - piece.shape.length) / 2;
+                    for (let r = 0; r < piece.shape.length; r++) {
+                        for (let c = 0; c < piece.shape[r].length; c++) {
+                            if (piece.shape[r][c]) {
+                                drawBlock(ctx, c + offsetX, r + offsetY, piece.color, size);
+                            }
+                        }
                     }
                 }
             }
@@ -340,6 +425,8 @@
 
             drawBoard();
             drawPiece();
+            drawHoldPiece();
+            drawPreviews();
             requestAnimationFrame(gameLoop);
         }
 
@@ -361,8 +448,13 @@
                 level = 1;
                 lines = 0;
                 gameOver = false;
+                heldPiece = null;
+                canHold = true;
+                previewQueue = [];
+                holdCanvas.classList.remove('hold-disabled');
                 updateUI();
                 spawnPiece();
+                drawHoldPiece();
                 return;
             }
 
@@ -373,8 +465,13 @@
                 level = 1;
                 lines = 0;
                 gameOver = false;
+                heldPiece = null;
+                canHold = true;
+                previewQueue = [];
+                holdCanvas.classList.remove('hold-disabled');
                 updateUI();
                 spawnPiece();
+                drawHoldPiece();
                 return;
             }
 
@@ -400,11 +497,16 @@
                 case 'Space':
                     hardDrop();
                     break;
+                case 'KeyC':
+                    holdPiece();
+                    break;
             }
         });
 
         // Initialize
         initBoard();
+        drawHoldPiece();
+        drawPreviews();
         requestAnimationFrame(gameLoop);
     </script>
 </body>

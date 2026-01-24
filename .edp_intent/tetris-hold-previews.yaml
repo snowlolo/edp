@@ -1,0 +1,105 @@
+version: "1.0.0"
+generatedBy: "edp-6-mcp"
+timestamp: "2026-01-24T10:30:00Z"
+originalIntent: "add hold piece and previews"
+
+scope:
+  allowedPaths:
+    - "index.html"
+  forbiddenPaths:
+    - "mcp.json"
+    - ".git/*"
+    - ".edp_intent/tetris-canvas-game.yaml"
+  newFiles: []
+
+apiContracts:
+  - name: "holdPiece"
+    type: "function"
+    description: "Swap current piece with held piece"
+    params: []
+    returns: "void"
+
+  - name: "drawHoldPiece"
+    type: "function"
+    description: "Render held piece in hold canvas"
+    params: []
+    returns: "void"
+
+  - name: "drawPreviews"
+    type: "function"
+    description: "Render all preview pieces"
+    params: []
+    returns: "void"
+
+  - name: "refillQueue"
+    type: "function"
+    description: "Ensure preview queue has enough pieces"
+    params: []
+    returns: "void"
+
+stateChanges:
+  newVariables:
+    - name: "heldPiece"
+      type: "Piece | null"
+      description: "Currently held piece"
+    - name: "canHold"
+      type: "boolean"
+      description: "Whether hold is available this turn"
+    - name: "previewQueue"
+      type: "Piece[]"
+      description: "Array of upcoming pieces (3)"
+
+  modifiedVariables:
+    - name: "nextPiece"
+      change: "Replaced by previewQueue[0]"
+
+htmlChanges:
+  - element: "Hold canvas"
+    id: "holdCanvas"
+    size: "90x90"
+  - element: "Preview canvases"
+    ids: ["preview1", "preview2", "preview3"]
+    size: "60x60 each"
+
+acceptanceCriteria:
+  - id: "AC-001"
+    description: "Hold piece with C key"
+    given: "Game is running with active piece"
+    when: "Player presses C"
+    then: "Current piece swaps with held piece (or stored if empty)"
+
+  - id: "AC-002"
+    description: "Hold once per drop"
+    given: "Player has used hold this turn"
+    when: "Player presses C again"
+    then: "Nothing happens until next piece spawns"
+
+  - id: "AC-003"
+    description: "Hold piece displayed"
+    given: "A piece is held"
+    when: "Player looks at hold area"
+    then: "Held piece is visible in hold canvas"
+
+  - id: "AC-004"
+    description: "3 previews displayed"
+    given: "Game is running"
+    when: "Player looks at preview area"
+    then: "Next 3 pieces are visible"
+
+  - id: "AC-005"
+    description: "Preview queue refills"
+    given: "Current piece is placed"
+    when: "New piece spawns"
+    then: "Queue shifts and new piece added at end"
+
+nonGoals:
+  - "Ghost piece"
+  - "Sound effects"
+  - "Infinite hold swapping"
+  - "More than 3 previews"
+
+complexityBudget:
+  maxNewFunctions: 4
+  maxNewFiles: 0
+  maxLinesOfCode: 80
+  maxDependencies: 0
